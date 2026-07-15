@@ -1,0 +1,50 @@
+name: Sync Skills to GitHub
+
+on:
+  # Roda toda madrugada (00:00 UTC = 21h BRT/-3)
+  schedule:
+    - cron: '0 3 * * *'
+  
+  # Também pode ser acionado manualmente
+  workflow_dispatch:
+    inputs:
+      message:
+        description: 'Mensagem do commit'
+        required: false
+        default: 'Sincronização automática de skills'
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    
+    permissions:
+      contents: write
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      
+      - name: Configure Git
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+      
+      - name: Run sync script
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SYNC_MESSAGE: ${{ github.event.inputs.message }}
+        run: |
+          python sync-skills.py --push --message "$SYNC_MESSAGE"
+      
+      - name: Log sync status
+        if: always()
+        run: |
+          echo "📊 Sync Log:"
+          cat .sync-log.json || echo "Nenhum arquivo de log"
